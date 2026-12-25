@@ -1,0 +1,10 @@
+The native Inventor reader and STEP writer used for this conversion were built from:
+https://github.com/CNCaddict/CAD-Convert (MIT license).
+
+STEP geometry was read and tessellated using the FreeCAD 1.1.4 engine bundled
+with CAD-Convert v0.2.0. FreeCAD is licensed under LGPL2+. These tools and
+runtimes are not redistributed in this description package.
+
+The supplied CAD models retain their existing authorship and licensing. The
+STL visual assets in this package are derived from the final CAD files
+provided by the project team on 30 November 2026.

@@ -49,7 +49,7 @@ def guard_ticks(before,counts):
         stop(f"wheel mismatch M1={left} M3={right}")
 
 def motor(pipe, limit, ceiling=68):
-    if type(ceiling) is not int or ceiling not in (68,70,80,85,90):
+    if type(ceiling) is not int or ceiling not in (68,70,80):
         stop("invalid motor ceiling")
     from smbus import SMBus
     signal.signal(signal.SIGTERM, interrupt)
@@ -196,7 +196,7 @@ def steering_signal(e,yaw,rate,diff,base):
     return (18*e+.36*yaw)*base/32 + .055*rate + 6*diff
 
 def pwm_pair(u,base,ceiling=68,*,turn=False):
-    if ceiling not in (68,70,80,85,90) or not 23<=base<=ceiling:
+    if ceiling not in (68,70,80) or not 23<=base<=ceiling:
         stop("invalid PWM request")
     cap = min(14 if turn else 10,base-23)
     u = max(-cap,min(cap,round(u)))

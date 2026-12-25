@@ -82,9 +82,9 @@ class Window:
             else 'REJECTED candidates only    Orange = primary    Pink = local'))
         self.recent.append(info['source'])
         counts=Counter(self.recent)
-        self.stats.config(text='Last %d images    primary %d    local %d    sparse %d    rejected %d' %
+        self.stats.config(text='Last %d images    primary %d    local %d    sparse %d    glare %d    edge %d    rejected %d' %
             (len(self.recent),counts['primary'],counts['local'],
-             counts['local-sparse']+counts['primary-sparse'],counts['rejected']))
+             counts['local-sparse']+counts['primary-sparse'],counts['glare'],counts['edge'],counts['rejected']))
 
 
 def show_failure(m,info):

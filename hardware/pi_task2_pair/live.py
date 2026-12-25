@@ -8,7 +8,7 @@ import argparse, signal, sys, time, math, struct
 import hardware as hw
 from hardware import stop
 from observer import Observer, stamp
-from road import Course, PROFILES, MID_BOOST
+from road import Course, PROFILES
 from sonar import Sonar
 from center import LANE, Center, LaneGrid, detect, detail, initial
 from end_tape import EndTape, TARGET
@@ -309,9 +309,6 @@ def drive(nodes,bus,link,args,sonar):
         stop('wheels moved while acquiring lane')
     last=base=[0,0]
     tick=seen=clock=report=start=now()
-    nodes.phase_seconds=Counter()
-    nodes.reason_seconds=Counter()
-    last_phase=last_reason=None
     progress=[tick,tick]
     previous=speed=0.
     slow_until=start
@@ -320,9 +317,6 @@ def drive(nodes,bus,link,args,sonar):
         dt=t-tick
         if not 0<=dt<=.10 or t-start>=args.limit:
             stop('time limit or loop stall')
-        if last_phase is not None:
-            nodes.phase_seconds[last_phase]+=dt
-            nodes.reason_seconds[last_reason]+=dt
         tick=t
         retries=imu.retries
         z=imu.read()-bias
@@ -451,10 +445,8 @@ def drive(nodes,bus,link,args,sonar):
             else:reason='cruise'
         if not rclpy.ok() or now()-t>.075:stop('slow control loop')
         link.send((t,*cmd))
-        last_phase='END' if finish.active else course.phase
-        last_reason=reason
         if t>=report:
-            label=last_phase
+            label='END' if finish.active else course.phase
             source=('used=%s corrected=%+.1fcm | %s'%(course.turn.stripes,100*course.turn.trim,course.turn.reason)
                     if course.turn else nodes.info['source'])
             if course.align:source+=' | '+course.align.status+' good='+str(course.align.good)
@@ -508,12 +500,9 @@ def session(nodes,bus,args,sonar):
         latest_sonar(sonar,Course(10),state)
         print('CHECK DONE | NO DRIVE')
         return
-    print('TASK2 PACE | lane change at 1.50 m | keep still until start')
+    print('TASK2 PAIR | lane change at 1.50 m | keep still until start')
     print('Right start | right obstacle 4m, left obstacle 8m | %d m | PWM %d turn %d' %
           (args.metres,args.pwm,PROFILES[args.pwm]))
-    if args.pwm in MID_BOOST:
-        print('Experimental | straight max %d | normal turn entry %d, middle up to %d | center 30' %
-              (args.pwm,PROFILES[args.pwm],PROFILES[args.pwm]+MID_BOOST[args.pwm]))
     print('Enclosed test only. Verify first 3m, passing lanes and runout clear. Physical cutoff in reach.')
     print('No initial echo: supervised approach only. Sonar may be unavailable.')
     token='GO'+str(args.pwm)
@@ -523,9 +512,6 @@ def session(nodes,bus,args,sonar):
             x,elapsed=drive(nodes,bus,link,args,sonar)
     finally:
         nodes.report()
-        if hasattr(nodes,'phase_seconds'):
-            for label,counts in [('PHASE',nodes.phase_seconds),('REASON',nodes.reason_seconds)]:
-                print(label+' seconds | '+' '.join('%s=%.2f'%(k,v) for k,v in counts.items()))
         if hasattr(nodes,'last_x'):print('Last X estimate %.3f m'%nodes.last_x)
     print('FINISH estimated X=%.3fm elapsed=%.2fs' % (x,elapsed))
     coast=measure_coast(bus,nodes.at_stop)

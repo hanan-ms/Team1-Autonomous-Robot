@@ -93,7 +93,7 @@ class Window:
 def show_stripes(m,debug):
     import tkinter as tk
     root=tk.Tk()
-    root.title('TASK2 PACE | last turn or alignment frame | NO DRIVE | Esc closes')
+    root.title('TASK2 PAIR | last turn or alignment frame | NO DRIVE | Esc closes')
     root.bind('<Escape>',lambda event:root.destroy())
     tk.Label(root,text='Right / divider / left     raw=%s    used=%s'%
              (debug['direct'],debug['counts'])).pack()

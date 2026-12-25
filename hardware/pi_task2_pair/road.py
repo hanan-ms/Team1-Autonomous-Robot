@@ -18,8 +18,7 @@ CLEAR=.80
 ACQUIRE_BY=1.50
 # Nominal motor commands, not velocities. The simulated slow profile is
 # available for both a single change and the full run.
-PROFILES={32:30,50:42,60:44,70:46,80:48,85:48,90:48}
-MID_BOOST={85:8,90:12}
+PROFILES={32:30,50:42,60:44,70:46,80:48}
 
 
 class Ranges:
@@ -427,12 +426,6 @@ class Switch:
                 stop('outside road clearance during change')
         aim=math.atan(slope+2.8*err)
         base=min(self.speed,34) if dx>=LENGTH else self.speed
-        # Higher profiles retain the usual sonar entry and countersteer.
-        # Raise only the middle of the arc, where curvature is lowest.
-        if (self.speed==48 and c.limit in MID_BOOST and t-self.seen<=.10
-                and abs(err)<.025 and abs(c.rate)<38 and abs(c.angle-aim)<.10):
-            fraction=max(0.,min(1.,(q-.06)/.23,(.91-q)/.23))
-            base+=round(MID_BOOST[c.limit]*fraction)
         # Differential drive, nominal 23 cm effective track. Curvature
         # feed-forward plus heading feedback and gyro damping.
         rate_ref=math.degrees(k*base*.0077)
@@ -575,11 +568,7 @@ class Course:
         # The straight controller has just fused this frame with the gyro.
         # Do not require a second crossing-mask match on the straight.
         if self.final_entry is None:return
-        # The straight controller tracks the camera. At the handoff check
-        # the axle too, especially when lateral travel lagged the estimate.
-        axle=c.y-.145*math.sin(c.angle)
         if (c.mode=='TRACK' and c.locked>=4 and c.x-self.final_entry>=.08
-                and abs(axle)<=.012
                 and not pair.sparse and 0<=age<=.12 and abs(c.rate)<=6
                 and abs(c.angle)<math.radians(2) and abs(c.y)<=.012
                 and abs(pair.angle-c.angle)<=math.radians(3)):

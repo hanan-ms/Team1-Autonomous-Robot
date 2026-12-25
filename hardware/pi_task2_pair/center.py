@@ -236,10 +236,6 @@ def initial(samples):
     return angle,median(offsets)
 
 
-FAST_RAMP = 72.
-STRAIGHT_RAMP = 48.  # PWM per second, only on a confirmed straight at PWM 80
-
-
 class Center:
     def __init__(self,angle,offset,body_cm,pwm):
         # Assume the smallest expected 38 cm gap and reserve a margin.
@@ -297,14 +293,6 @@ class Center:
             if abs(self.y)>.025 or abs(self.angle)>.075:
                 self.mode='CENTER'
 
-    def ramp_rate(self,markov,cap):
-        if (self.limit in (80,85,90) and cap==self.limit and self.mode=='TRACK' and self.locked>=4
-                and not self.sparse and markov is not None and abs(markov-self.y)<=.012
-                and abs(self.y)<=.012 and abs(self.angle)<=math.radians(2)
-                and abs(self.rate)<=6):
-            return FAST_RAMP if self.limit>80 else STRAIGHT_RAMP
-        return 24.
-
     def command(self,dt,remaining,markov,slow=False,*,taper=True,hold=False,cap=None,align=False):
         self.check_pose()
         if remaining<=0:
@@ -317,7 +305,7 @@ class Center:
         if self.mode=='CENTER' or slow:
             self.base=30.
         elif not hold:
-            self.base=min(self.limit,self.base+self.ramp_rate(markov,cap)*dt)
+            self.base=min(self.limit,self.base+24*dt)
         if self.sparse:
             self.base=min(self.base,self.sparse_limit)
         if cap is not None:

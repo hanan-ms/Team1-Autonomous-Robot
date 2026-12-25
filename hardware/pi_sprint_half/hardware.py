@@ -13,7 +13,7 @@ def stop(reason):
 def interrupt(*_):
     raise KeyboardInterrupt
 
-def rows(m,masks=None,levels=range(52,91,2),profiles=None,*,narrow=False):
+def rows(m,masks=None,levels=range(52,91,2),profiles=None,*,narrow=False,brightness=None):
     w,h = m.width,m.height
     c = {"rgb8":3,"bgr8":3,"rgba8":4,"bgra8":4,"mono8":1}[m.encoding]
     im = np.frombuffer(m.data,np.uint8).reshape(h,m.step)[:,:w*c].reshape(h,w,c)
@@ -23,7 +23,9 @@ def rows(m,masks=None,levels=range(52,91,2),profiles=None,*,narrow=False):
     starts=np.floor(np.asarray(levels)*h/100+1e-8).astype(np.intp)
     indices=starts[:,None]+(np.arange(1,4) if narrow else np.arange(5))
     values=im[indices,:,:3].mean(axis=(1,3))
-    cuts=np.minimum(125,.60*np.percentile(values,75,axis=1))
+    bright=np.percentile(values,75,axis=1)
+    if brightness is not None:brightness.update(zip(levels,bright))
+    cuts=np.minimum(125,.60*bright)
     for y,mask,v in zip(levels,values<cuts[:,None],values):
         if profiles is not None:profiles[y]=v
         if masks is not None:

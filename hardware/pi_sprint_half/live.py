@@ -23,6 +23,19 @@ class PairLoss(SystemExit):
         self.msg,self.info=msg,info
 
 
+def continues_lane(previous,t,pair):
+    """Validate a current observation without steering from a previous image."""
+    if previous is None or not 0<t-previous[0]<=.18:
+        return False
+    before={y:(l,r) for y,l,r in previous[1].points if y>=72}
+    matches=[]
+    for y,l,r in pair.points:
+        if y in before:
+            a,b=before[y]
+            matches.append(max(abs(l-a),abs(r-b))<=24 and abs((r-l)-(b-a))<=22)
+    return len(matches)>=5 and sum(matches)>=.8*len(matches)
+
+
 class Nodes:
     def __init__(self):
         import rclpy
@@ -33,6 +46,7 @@ class Nodes:
         from sensor_msgs.msg import Image
         self.Vector,self.Lane = Vector3Stamped,SingleLaneState
         self.frames = deque(maxlen=1)
+        self.previous_lane=None
         self.last = 0
         self.info={}
         self.used=Counter()
@@ -50,7 +64,7 @@ class Nodes:
         self.obs = Observer(self.shadow,q)
         self.obs.grid = LaneGrid(self.obs.grid.update)
 
-    def image(self, moving=False):
+    def image(self, moving=False, *, end_pose=None):
         if not self.frames:
             return None
         msg=self.frames.pop()
@@ -61,6 +75,29 @@ class Nodes:
         self.last=t
         started=now()
         p=detect(msg,self.info)
+        # A remote stripe may be from another lane. While driving only
+        # keep the current measured pair if it continues the same boundaries.
+        if p is not None and moving and self.info.get('remote_stripe'):
+            if not continues_lane(self.previous_lane,t,p):
+                self.info.update(source='rejected',reason='lane_change_conflict')
+                p=None
+        if p is not None and not p.sparse:
+            self.previous_lane=(t,p)
+        # If each tape has long, independent support but glare alternates
+        # between sides, keep the sparse IMU cross-check and speed cap.
+        # A short common span in this case does not indicate the finish.
+        if (p is not None and p.sparse and end_pose is not None
+                and not self.info.get('extended_edges')):
+            # Within a qualified finish a weak fit can veto motion, but
+            # cannot reset the last five strong poses or update the grid.
+            turn=math.radians(end_pose.rate)*max(0.,time.time()-t)
+            position=p.lateral(end_pose.angle-turn)
+            if (not abs(p.angle+turn-end_pose.angle)<=.075
+                    or not abs(position)<end_pose.room
+                    or not abs(position-end_pose.y)<=.025):
+                self.info['reason']='weak pair conflicts with motion'
+            self.info.update(source='rejected',weak_points=p.points)
+            p=None
         self.worst=max(self.worst,now()-started)
         self.used[self.info['source']]+=1
         lane=self.Lane()
@@ -76,10 +113,10 @@ class Nodes:
         return p
 
     def report(self):
-        print('VISION | frames=%d primary=%d local=%d sparse=%d rejected=%d end=%d max=%.1fms' %
+        print('VISION | frames=%d primary=%d local=%d sparse=%d glare=%d edge=%d rejected=%d end=%d max=%.1fms' %
               (sum(self.used.values()),self.used['primary'],self.used['local'],
                self.used['primary-sparse']+self.used['local-sparse'],
-               self.used['rejected'],self.used['end'],1000*self.worst))
+               self.used['glare'],self.used['edge'],self.used['rejected'],self.used['end'],1000*self.worst))
 
     def close(self):
         self.ex.shutdown()
@@ -163,7 +200,7 @@ def acquire(nodes,body,pwm):
         if nodes.last==last:continue
         if not .025<=nodes.last-last<=.15:
             samples.clear()
-        if not pair or nodes.last<start:
+        if not pair or pair.recovered or nodes.last<start:
             samples.clear()
             continue
         samples.append(pair)
@@ -171,7 +208,7 @@ def acquire(nodes,body,pwm):
             break
     else:
         nodes.report()
-        stop('need both strips on fresh frames | '+(detail(nodes.info) or 'no fresh image'))
+        stop('need seven fresh, stable pairs | '+(detail(nodes.info) or 'no fresh image'))
     nodes.pump()
     nodes.conflict()
     if nodes.node.count_publishers('/camera/image_raw')!=1:
@@ -286,15 +323,20 @@ def drive(nodes,bus,link,args):
             return state.x,now()-start
         nodes.motion(l,r,math.degrees(state.angle))
         nodes.pump()
+        if finish and args.metres==TARGET:
+            finish.enter_half(t,state,l,r,time.time()-g.cam)
         try:
-            p=nodes.image(moving=True)
+            hold_weak=(finish and args.metres==TARGET and
+                       (finish.active or finish.motion_ready(t,state)))
+            p=nodes.image(moving=True,end_pose=state if hold_weak else None)
         except PairLoss as loss:
             if (not finish or args.metres!=TARGET or
                     not finish.accept_loss(t,state,l,r,loss.info,loss.msg,time.time()-g.cam)):
                 raise
             nodes.used['rejected']-=1
             nodes.used['end']+=1
-            nodes.info['source']='imu+enc'
+            nodes.info['source']=('last-metre-imu' if finish.motion_only else
+                                  'short-visible' if finish.aligning else 'imu+enc')
             # A fresh image without markings is not a lane observation.
             # Do not refresh the Markov camera timestamp or reuse a pair.
             seen=t
@@ -303,7 +345,15 @@ def drive(nodes,bus,link,args):
             seen=t
             if finish and finish.active:
                 finish.observe(t,p,state,speed)
-            state.observe(p,time.time()-nodes.last)
+            if finish and finish.half:
+                # Check a strong reacquisition, but do not pull the vehicle
+                # towards a different stripe as the course passes out of view.
+                turn=math.radians(state.rate)*max(0.,time.time()-nodes.last)
+                pos=p.lateral(state.angle-turn)
+                if not (abs(pos)<state.room and abs(pos-state.y)<=.025):
+                    stop('final half: lane conflicts with motion')
+            else:
+                state.observe(p,time.time()-nodes.last)
             if finish and not finish.active:
                 finish.observe(t,p,state,speed)
         age=time.time()-nodes.last
@@ -343,8 +393,16 @@ def drive(nodes,bus,link,args):
         if state.mode=='CENTER':reasons.append('centering')
         if state.sparse:reasons.append('sparse')
         reason='+'.join(reasons)
+        # If the horizon is collapsing, keep the attained PWM. Continuing
+        # to ramp after glare causes the actual wheels to surge into the
+        # frozen speed envelope. Do not weaken the encoder guard.
+        short_approach=(finish is not None and state.x>=TARGET-1 and
+                        len(finish.history)>=3 and
+                        (state.base>=52 or
+                         all(q.points[0][0]>=69 for _,q,_,_ in list(finish.history)[-3:])))
         cmd=state.command(dt,args.metres-state.x,markov,slow,taper=finish is None,
-                          hold=ending or gap_cap is not None,
+                          hold=ending or gap_cap is not None or short_approach,
+                          align_tail=ending and finish.aligning,
                           boost=bool(finish and not ending and t-seen<=.08 and age<=.14))
         if cmd is None:
             if finish:stop('unexpected end before target')
@@ -413,7 +471,7 @@ def session(nodes,bus,args):
         print('SPRINT | FINISH MODE | %d m PWM %d | no approach ramp | clear space beyond tape' %
               (args.metres,args.pwm))
         if args.metres==TARGET:
-            print('Last 1 m only: recent pairs + IMU + encoders if tape ends in view.')
+            print('Last 1 m: bounded finish. At 9.50 m use IMU + encoders after stable tracking.')
         else:
             print('4 m test requires both lines throughout.')
         print('Encoder speed cutoff %.3f m/s | no obstacle stop' % EndTape(args.pwm).ceiling)

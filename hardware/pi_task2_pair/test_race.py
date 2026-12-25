@@ -100,7 +100,7 @@ class RaceTests(unittest.TestCase):
             for delta in range(-30,31):
                 l,r=hardware.pwm_pair(delta,base,80,turn=True)
                 self.assertTrue(23<=min(l,r)<=max(l,r)<=80)
-        for value,ceiling,good in [(80,80,True),(81,80,False),(80,70,False),(85,85,True),(86,85,False),(90,90,True),(91,90,False)]:
+        for value,ceiling,good in [(80,80,True),(81,80,False),(80,70,False)]:
             sent=[]
             bus=NS(write_byte_data=lambda *a:None,close=lambda:None,
                    write_i2c_block_data=lambda a,r,d:sent.append(d))

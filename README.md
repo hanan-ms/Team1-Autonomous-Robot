@@ -2,6 +2,10 @@
 
 This ROS 2 Jazzy workspace runs two 10 m driving tasks in Gazebo Harmonic. Both use a differential-drive robot, wheel odometry, an IMU, camera images and front range measurements. The simulation runs without a Raspberry Pi.
 
+## Gazebo simulation · Tasks 1 and 2
+
+The five ROS 2 packages are in [src/](src/). For the physical robot, see [Raspberry Pi setup and commands](hardware/README.md).
+
 | Task | Behavior | World | Launch file |
 | --- | --- | --- | --- |
 | 1 | Follow the center of a single lane and stop at the finish. | [Lane following](src/autonomous_final_description/worlds/task1_lane_following.sdf) | [task1.launch.py](src/autonomous_navigation/launch/task1.launch.py) |
@@ -79,6 +83,11 @@ The Gazebo bridge supplies `/camera/image_raw`, `/imu/data_raw`, `/odom` and `/u
 
 ## Raspberry Pi controllers and tests
 
-[Hardware instructions](hardware/README.md) cover SPRINT and PACE, including offline unit tests. The hardware controllers use PWM commands and have separate startup checks. Gazebo launch files do not start these controllers.
+The [hardware instructions](hardware/README.md) cover installation, camera setup and offline tests. The following commands **drive the physical robot** on the configured Pi. Gazebo runs independently.
+
+| Task | Raspberry Pi source | Command | Start behavior |
+| --- | --- | --- | --- |
+| 1 | [SPRINT HALF](hardware/pi_sprint_half) | `bash ~/pi_sprint_half/ready.sh auto100` | Automatic after checks. No obstacle stop. |
+| 2 | [PAIR](hardware/pi_task2_pair) | `bash ~/pi_task2_pair/run.sh full 80` | Start the camera first. Confirm with `GO80` when prompted. |
 
 The simulation uses ROS 2 and Gazebo only. No MATLAB or Simulink files are required. See the [CAD conversion and attribution notes](src/autonomous_final_description/THIRD_PARTY_NOTICES.txt).

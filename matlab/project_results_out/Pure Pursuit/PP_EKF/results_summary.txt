@@ -1,0 +1,38 @@
+Controller: Pure Pursuit | Localization: EKF
+
+=============== TASK 1 ===============
+7.1 Task success
+    Successful runs: 3 of 3
+7.2 Navigation quality (worst of the runs)
+    Lane keeping error: RMS 5.2 mm, max 6.2 mm
+    Touches on outer tape: 0
+    Penalty: 0 mark(s)  (3 touches = 1 mark)
+    Stability: RMS yaw-rate command 0.027 rad/s, max heading 0.5 deg
+7.3 Completion time
+    Run 1: 16.75 s
+    Run 2: 16.75 s
+    Run 3: 16.75 s
+    Best successful time: 16.75 s
+State estimation error (RMS, mean of runs): X 0.1 mm, Y 0.4 mm
+
+=============== TASK 2 ===============
+7.1 Task success
+    Successful runs: 3 of 3
+7.2 Navigation quality (worst of the runs)
+    Lane keeping error: RMS 12.9 mm, max 30.0 mm
+    Touches on outer tape: 0
+    Touches on centre tape during lane changes: 4
+    Penalty if centre tape is NOT counted: 0 mark(s)
+    Penalty if centre tape IS counted:     1 mark(s)
+    Obstacle avoidance: collisions 0, smallest gap 137 mm, lane changes 2
+    Range when each lane change started: 1.46 m and 1.46 m
+    Stability: RMS yaw-rate command 0.213 rad/s, max heading 25.1 deg
+7.3 Completion time
+    Run 1: 17.25 s
+    Run 2: 17.20 s
+    Run 3: 17.20 s
+    Best successful time: 17.20 s
+State estimation error (RMS, mean of runs): X 0.7 mm, Y 3.9 mm
+
+Combined best time (Task 1 + Task 2): 33.95 s
+These are SIMULATION results. Hardware runs must be measured separately.

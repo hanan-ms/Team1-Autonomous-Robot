@@ -1,2 +1,6 @@
 * text=auto eol=lf
 *.stl binary
+*.slx binary
+*.mat binary
+*.png binary
+matlab/**/*.csv -text

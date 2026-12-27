@@ -1,0 +1,38 @@
+Controller: PID | Localization: Particle filter (MCL)
+
+=============== TASK 1 ===============
+7.1 Task success
+    Successful runs: 3 of 3
+7.2 Navigation quality (worst of the runs)
+    Lane keeping error: RMS 5.1 mm, max 11.4 mm
+    Touches on outer tape: 0
+    Penalty: 0 mark(s)  (3 touches = 1 mark)
+    Stability: RMS yaw-rate command 0.028 rad/s, max heading 0.9 deg
+7.3 Completion time
+    Run 1: 16.80 s
+    Run 2: 16.80 s
+    Run 3: 16.70 s
+    Best successful time: 16.70 s
+State estimation error (RMS, mean of runs): X 24.5 mm, Y 1.6 mm
+
+=============== TASK 2 ===============
+7.1 Task success
+    Successful runs: 3 of 3
+7.2 Navigation quality (worst of the runs)
+    Lane keeping error: RMS 14.3 mm, max 30.0 mm
+    Touches on outer tape: 0
+    Touches on centre tape during lane changes: 4
+    Penalty if centre tape is NOT counted: 0 mark(s)
+    Penalty if centre tape IS counted:     1 mark(s)
+    Obstacle avoidance: collisions 0, smallest gap 124 mm, lane changes 2
+    Range when each lane change started: 1.46 m and 1.47 m
+    Stability: RMS yaw-rate command 0.263 rad/s, max heading 28.5 deg
+7.3 Completion time
+    Run 1: 17.30 s
+    Run 2: 17.30 s
+    Run 3: 17.35 s
+    Best successful time: 17.30 s
+State estimation error (RMS, mean of runs): X 17.4 mm, Y 6.1 mm
+
+Combined best time (Task 1 + Task 2): 34.00 s
+These are SIMULATION results. Hardware runs must be measured separately.

@@ -2,6 +2,8 @@
 
 This ROS 2 Jazzy workspace runs two 10 m driving tasks in Gazebo Harmonic. Both use a differential-drive robot, wheel odometry, an IMU, camera images and front range measurements. The simulation runs without a Raspberry Pi.
 
+The optional [MATLAB and Simulink project](#matlab-and-simulink) compares controllers and localization methods for both tasks.
+
 ## Gazebo simulation · Tasks 1 and 2
 
 The five ROS 2 packages are in [src/](src/). For the physical robot, see [Raspberry Pi setup and commands](hardware/README.md).
@@ -90,4 +92,22 @@ The [hardware instructions](hardware/README.md) cover installation, camera setup
 | 1 | [SPRINT HALF](hardware/pi_sprint_half) | `bash ~/pi_sprint_half/ready.sh auto100` | Automatic after checks. No obstacle stop. |
 | 2 | [PAIR](hardware/pi_task2_pair) | `bash ~/pi_task2_pair/run.sh full 80` | Start the camera first. Confirm with `GO80` when prompted. |
 
-The simulation uses ROS 2 and Gazebo only. No MATLAB or Simulink files are required. See the [CAD conversion and attribution notes](src/autonomous_final_description/THIRD_PARTY_NOTICES.txt).
+## MATLAB and Simulink
+
+The [MATLAB project](matlab/) runs independently of Gazebo. In MATLAB with Simulink installed, set the current folder to the repository root. To inspect the [main model](matlab/autonomous_amr.slx) and run all 12 combinations, use the following commands. Each run writes to a new folder and displays its location.
+
+```matlab
+cd matlab
+open_system('autonomous_amr.slx')
+runRoot = fullfile(pwd, 'local_runs');
+if ~isfolder(runRoot), mkdir(runRoot); end
+outputDir = tempname(runRoot);
+disp(outputDir)
+results = compare_all_combinations(struct('OutputFolder', outputDir));
+```
+
+[compare_all_combinations.m](matlab/compare_all_combinations.m) tests Pure Pursuit, Stanley and PID with EKF and Markov localization on each task. See the [supplied comparison results](matlab/comparison_results/) and [individual run plots](matlab/project_results_out/). The [original models](matlab/original_model_backups/) are retained for reference.
+
+## CAD credits
+
+See the [CAD conversion and attribution notes](src/autonomous_final_description/THIRD_PARTY_NOTICES.txt).
